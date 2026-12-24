@@ -12,6 +12,7 @@
   "files": [
     "dist",
     "skills",
+    "rules",
     "README.md",
     "LICENSE"
   ],

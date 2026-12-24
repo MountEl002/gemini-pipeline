@@ -61,7 +61,7 @@ npm link   # makes `gemini-pipeline` and `gemini-pipeline-mcp` available globall
 gemini-pipeline init
 ```
 
-This initializes `~/.gemini-pipeline/`, installs `skills/gemini-pipeline/SKILL.md` into `~/.gemini/config/skills/gemini-pipeline/SKILL.md`, and prints the MCP configuration snippet for Antigravity.
+This initializes `~/.gemini-pipeline/`, installs `skills/gemini-pipeline/SKILL.md` into `~/.gemini/config/skills/gemini-pipeline/SKILL.md`, idempotently adds the always-on orchestration rule block to `~/.gemini/config/GEMINI.md` (pass `--no-rule` to skip), and prints the MCP configuration snippet for Antigravity.
 
 Add the printed MCP server configuration to your Antigravity / MCP client config:
 

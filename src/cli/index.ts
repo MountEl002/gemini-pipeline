@@ -18,9 +18,44 @@ import type { ProviderName } from '../types.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+export const RULE_START_MARKER = '<!-- gemini-pipeline:start -->';
+export const RULE_END_MARKER = '<!-- gemini-pipeline:end -->';
+
 function getBundledSkillPath(): string {
   // Works from both dist/cli/index.js and src/cli/index.ts
   return path.resolve(__dirname, '..', '..', 'skills', 'gemini-pipeline', 'SKILL.md');
+}
+
+function getBundledRulePath(): string {
+  return path.resolve(__dirname, '..', '..', 'rules', 'gemini-pipeline', 'GEMINI.md');
+}
+
+/**
+ * Idempotently inserts or replaces the gemini-pipeline marked block inside a GEMINI.md file,
+ * preserving all surrounding user content.
+ */
+export function upsertMarkedBlock(
+  existingContent: string,
+  markedBlock: string,
+  startMarker: string = RULE_START_MARKER,
+  endMarker: string = RULE_END_MARKER,
+): string {
+  const block = markedBlock.trim();
+  const startIdx = existingContent.indexOf(startMarker);
+  const endIdx = existingContent.indexOf(endMarker);
+
+  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+    const before = existingContent.slice(0, startIdx).replace(/\s+$/, '');
+    const after = existingContent.slice(endIdx + endMarker.length).trim();
+    const parts = [before, block, after].filter((p) => p.length > 0);
+    return `${parts.join('\n\n')}\n`;
+  }
+
+  const trimmedExisting = existingContent.trim();
+  if (!trimmedExisting) {
+    return `${block}\n`;
+  }
+  return `${trimmedExisting}\n\n${block}\n`;
 }
 
 export function createCli(): Command {
@@ -253,6 +288,12 @@ export function createCli(): Command {
       'Directory where SKILL.md should be installed',
       path.join(os.homedir(), '.gemini', 'config', 'skills', 'gemini-pipeline'),
     )
+    .option(
+      '--rule-file <path>',
+      'Path to the global GEMINI.md always-on rule file',
+      path.join(os.homedir(), '.gemini', 'config', 'GEMINI.md'),
+    )
+    .option('--no-rule', 'Skip installing the always-on global GEMINI.md rule block')
     .option('--cdp-port <port>', 'Chrome CDP port for MCP config snippet', String(DEFAULT_CDP_PORT))
     .option('--dry-run', 'Show actions without writing files', false)
     .action(async (opts) => {
@@ -265,6 +306,8 @@ export function createCli(): Command {
       const paths = getPipelinePaths();
       const targetSkillFile = path.join(opts.skillDir, 'SKILL.md');
       const bundledSkillFile = getBundledSkillPath();
+      const bundledRuleFile = getBundledRulePath();
+      const installRule = opts.rule !== false;
 
       const mcpConfigSnippet = {
         mcpServers: {
@@ -282,11 +325,24 @@ export function createCli(): Command {
         console.log('[dry-run] Would initialize state directory:', paths.homeDir);
         console.log('[dry-run] Would copy skill from:', bundledSkillFile);
         console.log('[dry-run] Would write skill to:', targetSkillFile);
+        if (installRule) {
+          console.log('[dry-run] Would upsert always-on rule in:', opts.ruleFile);
+        }
       } else {
         await fs.mkdir(paths.homeDir, { recursive: true });
         await fs.mkdir(opts.skillDir, { recursive: true });
         const skillContent = await fs.readFile(bundledSkillFile, 'utf-8');
         await fs.writeFile(targetSkillFile, skillContent, 'utf-8');
+
+        if (installRule) {
+          await fs.mkdir(path.dirname(opts.ruleFile), { recursive: true });
+          const ruleBlock = await fs.readFile(bundledRuleFile, 'utf-8');
+          const existingRule = fsSync.existsSync(opts.ruleFile)
+            ? await fs.readFile(opts.ruleFile, 'utf-8')
+            : '';
+          const updatedRule = upsertMarkedBlock(existingRule, ruleBlock);
+          await fs.writeFile(opts.ruleFile, updatedRule, 'utf-8');
+        }
 
         // Ensure selectors.json exists without overwriting existing user/self-healed selectors
         const selectorsExists = fsSync.existsSync(paths.selectorsFile);
@@ -298,6 +354,9 @@ export function createCli(): Command {
 
         console.log(`Initialized state directory: ${paths.homeDir}`);
         console.log(`Installed Antigravity skill: ${targetSkillFile}`);
+        if (installRule) {
+          console.log(`Installed always-on rule:    ${opts.ruleFile}`);
+        }
       }
 
       console.log('\nAdd the following entry to your Antigravity / MCP client config:\n');
