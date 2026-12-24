@@ -972,7 +972,8 @@ export abstract class BaseWebProvider implements ProviderDriver {
       }
     }
 
-    throw new Error(
+    throw new ProviderTransientError(
+      this.name,
       `Timed out after ${timeoutMs}ms waiting for a completed response from ${this.name}${lastText ? ' (partial response received before completion)' : ''}.`,
     );
   }

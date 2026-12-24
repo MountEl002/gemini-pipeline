@@ -6,6 +6,7 @@
   - **>3–5 KB of input context/files** — pass `file_paths` directly to `delegate_task` **without** reading those files into Antigravity's context first.
 - **Do NOT bypass delegation** just because you can answer natively; conserving Antigravity quota is a mandatory user rule.
 - **Use `output_file` to save output tokens**: When delegating long-form responses, pass `output_file` (the user's requested path, or a scratch `.md` path under the conversation artifact directory if none was requested), then reply with a concise executive summary and clickable link to the file rather than regenerating the full text.
+- **Keep delegation plans brief**: In plan mode, write only a 1–2 sentence hand-off plan for `delegate_task` — do not draft the full prompt or analysis during planning.
 - **Keep small tasks local**: Handle quick lookups, answers under ~350 words, small edits (<30 lines), shell commands, test runs, and git operations directly in Antigravity.
 - **Consult the skill when delegating**: Activate the `gemini-pipeline` skill for routing, `mode` (`chat`/`task`), `model`, `thinking_level`, and self-healing DOM procedures.
 - **Surface `mcpAlerts`**: Whenever a `gemini-pipeline` tool returns `mcpAlerts`, immediately notify the user — prompt them to **close and reopen Antigravity** for `RESTART_REQUIRED`, and ask permission before editing, committing, and pushing fixes to the `gemini-pipeline` repo (`repoDir`).

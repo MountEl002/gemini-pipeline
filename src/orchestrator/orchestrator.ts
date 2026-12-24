@@ -279,6 +279,12 @@ export class PipelineOrchestrator {
 
       const runtime = this.getRuntimeForProfile(cand.profile);
       const remainingMs = Math.max(15_000, timeoutMs - (Date.now() - startedAt));
+      const hasFallback = i < candidates.length - 1;
+      // Cap Gemini's attempt timeout when a fallback exists so a stalled Gemini tab fails over promptly
+      const attemptTimeoutMs =
+        cand.provider === 'gemini' && hasFallback
+          ? Math.min(remainingMs, 75_000)
+          : remainingMs;
 
       try {
         execResult = await runtime.providers[cand.provider].execute({
@@ -291,7 +297,7 @@ export class PipelineOrchestrator {
           model: input.model,
           sessionUrl: canReuseSession ? existingSession?.url : undefined,
           newChat: !canReuseSession,
-          timeoutMs: remainingMs,
+          timeoutMs: attemptTimeoutMs,
           onFinalUrlResolved: (resolvedUrl: string) => {
             if (savedSessionId) {
               void this.sessionStore

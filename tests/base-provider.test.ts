@@ -16,6 +16,7 @@ import { SelectorStore } from '../src/state/selector-store.js';
 import {
   AuthRequiredError,
   CaptchaRequiredError,
+  ProviderTransientError,
   QuotaExhaustedError,
   type GeminiMode,
   type SelectorRole,
@@ -669,5 +670,12 @@ describe('BaseWebProvider & CdpClient helpers', () => {
       isAiStudioNewChatUrl('https://aistudio.google.com/prompts/1eIegBcENSACwEp6smgCrIk9aj0Iwo4ZG'),
     ).toBe(false);
     expect(isAiStudioNewChatUrl('https://gemini.google.com/app')).toBe(false);
+  });
+
+  it('waitForResponse throws ProviderTransientError on timeout so orchestrator can auto-fail over', async () => {
+    const emptyPage = createInteractiveMockPage({});
+    await expect(
+      provider.testWaitForResponse(emptyPage, { count: 0, text: '' }, 50, []),
+    ).rejects.toThrow(ProviderTransientError);
   });
 });

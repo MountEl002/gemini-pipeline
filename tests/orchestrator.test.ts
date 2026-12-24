@@ -594,4 +594,40 @@ describe('PipelineOrchestrator', () => {
     expect(status.mcpAlerts?.[0]?.code).toBe('RESTART_REQUIRED');
     expect(status.updateStatus?.restartRequired).toBe(true);
   });
+
+  it('caps gemini attempt timeout to 75s when a fallback candidate is available', async () => {
+    const geminiExec = vi.fn(async (opts: ProviderExecuteOptions) => {
+      expect(opts.timeoutMs).toBeLessThanOrEqual(75_000);
+      throw new ProviderTransientError('gemini', 'Timed out after 75000ms');
+    });
+    const aistudioExec = vi.fn(
+      async (opts: ProviderExecuteOptions): Promise<ProviderExecuteResult> => {
+        expect(opts.timeoutMs).toBeGreaterThan(100_000);
+        return {
+          response: 'Succeeded on AI Studio fallback',
+          url: 'https://aistudio.google.com/prompts/fb-1',
+          healedSelectors: [],
+        };
+      },
+    );
+
+    const orchestrator = new PipelineOrchestrator({
+      homeDir: tmpDir,
+      cdpClient: createMockCdp(),
+      providers: {
+        gemini: { name: 'gemini', execute: geminiExec } as ProviderDriver,
+        aistudio: { name: 'aistudio', execute: aistudioExec } as ProviderDriver,
+      },
+    });
+
+    const result = await orchestrator.delegateTask({
+      prompt: 'Long task',
+      provider: 'auto',
+      timeout_ms: 180_000,
+    });
+    expect(result.provider).toBe('aistudio');
+    expect(result.failoverOccurred).toBe(true);
+    expect(geminiExec).toHaveBeenCalledTimes(1);
+    expect(aistudioExec).toHaveBeenCalledTimes(1);
+  });
 });

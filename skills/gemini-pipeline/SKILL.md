@@ -34,8 +34,8 @@ Every token you read into your own context or generate yourself consumes Antigra
 
 3. **Model Selection (`model`)**:
    - Choose the best model for the task:
-     - Complex engineering, deep analysis, reasoning -> `"Neon"` (or `"Carbon"` if unlocked on the user's plan, or `"2.5 Pro"`)
-     - Fast everyday help, summarization, high-volume workloads -> `"Helium"` (or `"Hydrogen"`, `"3.8 Flash"`, `"2.5 Flash"`)
+     - Complex engineering, deep analysis, reasoning -> `"Neon"` (for heavy `Neon` tasks, prefer `provider: "aistudio"` + `thinking_level: "low"` since `gemini.google.com` `Neon` can stall; `provider: "auto"` also auto-fails over after 75s)
+     - Fast everyday help, summarization, high-volume workloads -> `"Helium"` (most reliable on `gemini.google.com`), or `"Hydrogen"` / `"3.8 Flash"` / `"2.5 Flash"`
    - Locked/upgrade-gated model options (e.g., padlock icon on `Carbon`) are skipped automatically. On AI Studio, the pipeline uses the right-side model selection drawer search input when available.
 
 4. **Session Management (`session_id`)**:
