@@ -1,0 +1,52 @@
+{
+  "name": "gemini-pipeline",
+  "version": "0.1.0",
+  "description": "MCP server and CLI for orchestrating and offloading tasks to Gemini Web and Google AI Studio via Chrome DevTools Protocol (CDP) with automatic quota failover and self-healing DOM selectors.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "gemini-pipeline": "./dist/cli/index.js",
+    "gemini-pipeline-mcp": "./dist/mcp/start-server.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev:mcp": "tsx src/mcp/start-server.ts",
+    "dev:cli": "tsx src/cli/index.ts"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "gemini",
+    "aistudio",
+    "antigravity",
+    "playwright",
+    "cdp",
+    "orchestrator"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "commander": "^13.1.0",
+    "playwright-core": "^1.52.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  }
+}
