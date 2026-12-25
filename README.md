@@ -61,7 +61,9 @@ npm link   # makes `gemini-pipeline` and `gemini-pipeline-mcp` available globall
 gemini-pipeline init
 ```
 
-This initializes `~/.gemini-pipeline/`, installs `skills/gemini-pipeline/SKILL.md` into `~/.gemini/config/skills/gemini-pipeline/SKILL.md`, idempotently adds the always-on orchestration rule block to `~/.gemini/config/GEMINI.md` (pass `--no-rule` to skip), and prints the MCP configuration snippet for Antigravity.
+This initializes `~/.gemini-pipeline/`, installs `skills/gemini-pipeline/SKILL.md` and `skills/avoidgp/SKILL.md` into `~/.gemini/config/skills/`, idempotently adds the always-on orchestration rule block to `~/.gemini/config/GEMINI.md` (pass `--no-rule` to skip), and prints the MCP configuration snippet for Antigravity.
+
+> **Bypassing the MCP on demand (`/avoidgp`):** Type `/avoidgp <your task>` in any Antigravity chat to force a single task to run 100% natively in Antigravity, or send `/avoidgp` alone to exclude `gemini-pipeline` for the rest of that conversation.
 
 Add the printed MCP server configuration to your Antigravity / MCP client config:
 

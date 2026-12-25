@@ -1,6 +1,7 @@
 <!-- gemini-pipeline:start -->
 # Gemini Pipeline Always-On Orchestration Rule
 
+- **`/avoidgp` override**: If the user invokes `/avoidgp` (in the current message, or earlier in the conversation to disable offloading), **completely skip `gemini-pipeline`** — do NOT call `delegate_task` or any other `gemini-pipeline` MCP tool, and complete the task 100% natively in Antigravity.
 - **Mandatory offloading threshold (`delegate_task`)**: You **MUST** delegate via the `gemini-pipeline` MCP (`delegate_task`) whenever a task involves **either**:
   - **>1.5 KB (~350+ words) of expected output** — deep technical comparisons, architecture/design specs, research, code reviews, documentation, or large code/test generation — **even when no local files are involved**.
   - **>3–5 KB of input context/files** — pass `file_paths` directly to `delegate_task` **without** reading those files into Antigravity's context first.
