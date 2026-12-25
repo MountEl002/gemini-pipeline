@@ -272,4 +272,43 @@ describe('SelectorResolver & DOM Heuristics', () => {
     expect(suggestions.stopButton).toEqual(['button[aria-label="Stop generating"]']);
     expect(suggestions.quotaBanner).toEqual(['div[role="alert"]']);
   });
+
+  it('deriveSuggestedUpdates does NOT match "Share prompt" as modelSelector (word-boundary fix)', () => {
+    const suggestions = deriveSuggestedUpdates(
+      [
+        {
+          role: 'modelSelector',
+          configured: ['ms-model-selector button'],
+          matchedSelector: null,
+          matchCount: 0,
+          status: 'missing',
+        },
+      ],
+      {
+        inputs: [],
+        buttons: [
+          {
+            tag: 'button',
+            ariaLabel: 'Share prompt',
+            text: 'share',
+            visible: true,
+            suggestedSelector: 'button[aria-label="Share prompt"]',
+          },
+          {
+            tag: 'button',
+            ariaLabel: 'Selected model: Gemini Neon',
+            text: 'Gemini Neon',
+            visible: true,
+            suggestedSelector: 'button[aria-label="Selected model: Gemini Neon"]',
+          },
+        ],
+        responses: [],
+        banners: [],
+      },
+      undefined,
+      'aistudio',
+    );
+
+    expect(suggestions.modelSelector).toEqual(['button[aria-label="Selected model: Gemini Neon"]']);
+  });
 });

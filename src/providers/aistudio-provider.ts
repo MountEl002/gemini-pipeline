@@ -53,6 +53,34 @@ export class AiStudioProvider extends BaseWebProvider {
     return false;
   }
 
+  protected override async trySelectModel(
+    page: Page,
+    requestedModel: string,
+    healedSelectors: Array<{ role: SelectorRole; selector: string }>,
+  ): Promise<{ selected?: string; warning?: string }> {
+    // If AI Studio's Run Settings sidebar is collapsed, open it before resolving modelSelector
+    const existing = await this.resolver.tryResolve(page, this.name, 'modelSelector', {
+      requireVisible: true,
+      allowSelfHeal: false,
+    });
+    if (!existing) {
+      try {
+        const openBtn = page
+          .locator(
+            'button[aria-label*="Open run settings" i], button[aria-label*="Toggle run settings" i]',
+          )
+          .first();
+        if ((await openBtn.count()) > 0 && (await openBtn.isVisible().catch(() => false))) {
+          await openBtn.click();
+          await page.waitForTimeout(200);
+        }
+      } catch {
+        // ignore if button not present
+      }
+    }
+    return super.trySelectModel(page, requestedModel, healedSelectors);
+  }
+
   protected override async filterModelOptions(
     page: Page,
     requestedModel: string,

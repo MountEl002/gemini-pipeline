@@ -276,21 +276,22 @@ export function deriveSuggestedUpdates(
 
   if (targetRoles.has('modelSelector')) {
     const ranked = candidates.buttons
-      .filter((c) =>
-        matchesKeywords(c, [
-          'model',
-          'gemini',
-          'flash',
-          'pro',
-          '2.5',
-          '2.0',
-          '3.8',
-          'neon',
-          'helium',
-          'carbon',
-          'hydrogen',
-          'thinking',
-        ]),
+      .filter(
+        (c) =>
+          matchesWordKeywords(c, [
+            'model',
+            'gemini',
+            'flash',
+            'pro',
+            '2.5',
+            '2.0',
+            '3.8',
+            'neon',
+            'helium',
+            'carbon',
+            'hydrogen',
+            'thinking',
+          ]) && !matchesWordKeywords(c, ['share', 'close', 'delete', 'reset', 'settings']),
       )
       .map((c) => c.suggestedSelector);
     if (ranked.length > 0) {
@@ -368,4 +369,12 @@ function matchesExactLabel(c: DomElementCandidate, label: string): boolean {
 function matchesKeywords(c: DomElementCandidate, keywords: string[]): boolean {
   const blob = `${c.ariaLabel ?? ''} ${c.text ?? ''} ${c.testId ?? ''} ${c.className ?? ''}`.toLowerCase();
   return keywords.some((kw) => blob.includes(kw));
+}
+
+function matchesWordKeywords(c: DomElementCandidate, keywords: string[]): boolean {
+  const blob = `${c.ariaLabel ?? ''} ${c.text ?? ''} ${c.testId ?? ''} ${c.className ?? ''}`.toLowerCase();
+  return keywords.some((kw) => {
+    const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^|[^a-z0-9.])${escaped}(?:$|[^a-z0-9.])`, 'i').test(blob);
+  });
 }

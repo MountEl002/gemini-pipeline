@@ -724,6 +724,12 @@ export abstract class BaseWebProvider implements ProviderDriver {
       ? currentLabel.replace(/^selected model:\s*/i, '').split('\n')[0]?.trim() || currentLabel
       : undefined;
 
+    if (currentLabel && /\bshare\b/i.test(currentLabel)) {
+      return {
+        warning: `Skipped clicking '${currentModelClean}' because it looks like a Share button, not a model picker.`,
+      };
+    }
+
     try {
       if (currentLabel && this.modelNameMatches(currentLabel, requestedModel)) {
         return { selected: currentModelClean };
