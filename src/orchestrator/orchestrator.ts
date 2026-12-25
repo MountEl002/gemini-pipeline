@@ -36,6 +36,8 @@ import {
 import {
   buildPromptWithFiles,
   loadAttachedFiles,
+  MULTI_FILE_FORMAT_INSTRUCTIONS,
+  writeMultiFileOutputs,
   writeOutputToFile,
 } from './file-passthrough.js';
 
@@ -142,14 +144,22 @@ export class PipelineOrchestrator {
     const input = DelegateTaskInputSchema.parse(rawInput);
     const timeoutMs = input.timeout_ms ?? DEFAULT_TIMEOUT_MS;
 
+    if (input.output_file && input.output_dir) {
+      throw new Error("Specify either 'output_file' or 'output_dir', not both.");
+    }
+
+    const effectivePrompt = input.output_dir
+      ? `${input.prompt}\n\n---\n${MULTI_FILE_FORMAT_INSTRUCTIONS}`
+      : input.prompt;
+
     // 1. Disk pass-through for input files (only defer binary-file errors; fail fast on missing/oversized files)
     let attachedFiles: Awaited<ReturnType<typeof loadAttachedFiles>> = [];
     let deferredBinaryError: unknown;
-    let fullPrompt = input.prompt;
+    let fullPrompt = effectivePrompt;
     if (input.file_paths && input.file_paths.length > 0) {
       try {
         attachedFiles = await loadAttachedFiles(input.file_paths);
-        fullPrompt = buildPromptWithFiles(input.prompt, attachedFiles);
+        fullPrompt = buildPromptWithFiles(effectivePrompt, attachedFiles);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         if (/binary file/i.test(msg)) {
@@ -289,7 +299,7 @@ export class PipelineOrchestrator {
       try {
         execResult = await runtime.providers[cand.provider].execute({
           prompt: fullPrompt,
-          rawPrompt: input.prompt,
+          rawPrompt: effectivePrompt,
           filePaths: input.file_paths,
           requireNativeUpload: Boolean(deferredBinaryError),
           mode: cand.provider === 'gemini' ? input.mode : undefined,
@@ -396,6 +406,8 @@ export class PipelineOrchestrator {
 
     // 6. Optional disk pass-through for output
     let outputFile: string | undefined;
+    let outputDir: string | undefined;
+    let outputFiles: Array<{ path: string; bytes: number; lines: number }> | undefined;
     let outputSummary: string | undefined;
     let outputBytes: number | undefined;
     let outputLines: number | undefined;
@@ -407,6 +419,14 @@ export class PipelineOrchestrator {
       outputSummary = written.summary;
       outputBytes = written.bytes;
       outputLines = written.lines;
+      responseBody = undefined; // Keep Antigravity's context window clean
+    } else if (input.output_dir) {
+      const written = await writeMultiFileOutputs(input.output_dir, execResult.response);
+      outputDir = written.resolvedDir;
+      outputFiles = written.files;
+      outputSummary = written.summary;
+      outputBytes = written.files.reduce((sum, f) => sum + f.bytes, 0);
+      outputLines = written.files.reduce((sum, f) => sum + f.lines, 0);
       responseBody = undefined; // Keep Antigravity's context window clean
     }
 
@@ -439,6 +459,8 @@ export class PipelineOrchestrator {
       isNewSession,
       response: responseBody,
       outputFile,
+      outputDir,
+      outputFiles,
       outputSummary,
       outputBytes,
       outputLines,

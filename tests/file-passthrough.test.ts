@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   buildPromptWithFiles,
   loadAttachedFiles,
+  parseMultiFileOutput,
+  writeMultiFileOutputs,
   writeOutputToFile,
 } from '../src/orchestrator/file-passthrough.js';
 
@@ -80,5 +82,53 @@ describe('file-passthrough', () => {
     const prompt = buildPromptWithFiles('Review docs', loaded);
     expect(prompt).toContain('````md');
     expect(prompt).toContain('\n````\n</file>');
+  });
+
+  it('parses and writes multiple files safely under output_dir', async () => {
+    const response = [
+      'Here are the generated files:',
+      '<!-- file: mock-1.html -->',
+      '```html',
+      '<h1>Mock 1</h1>',
+      '```',
+      '',
+      '### File: `nested/mock-2.css`',
+      '```css',
+      'body { margin: 0; }',
+      '```',
+    ].join('\n');
+
+    const parsed = parseMultiFileOutput(response);
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0]?.relativePath).toBe('mock-1.html');
+    expect(parsed[1]?.relativePath).toBe('nested/mock-2.css');
+
+    const outDir = path.join(tmpDir, 'multi-out');
+    const written = await writeMultiFileOutputs(outDir, response);
+    expect(written.files).toHaveLength(2);
+    expect(await fs.readFile(path.join(outDir, 'mock-1.html'), 'utf-8')).toBe('<h1>Mock 1</h1>');
+    expect(await fs.readFile(path.join(outDir, 'nested', 'mock-2.css'), 'utf-8')).toBe(
+      'body { margin: 0; }',
+    );
+  });
+
+  it('rejects path traversal and absolute paths in writeMultiFileOutputs', async () => {
+    const outDir = path.join(tmpDir, 'safe-out');
+    const traversal = '<!-- file: ../escape.txt -->\n```txt\nevil\n```';
+    await expect(writeMultiFileOutputs(outDir, traversal)).rejects.toThrow(/outside output_dir/i);
+
+    const absPath = path.join(tmpDir, 'abs.txt');
+    const absolute = `<!-- file: ${absPath} -->\n\`\`\`txt\nevil\n\`\`\``;
+    await expect(writeMultiFileOutputs(outDir, absolute)).rejects.toThrow(/absolute path/i);
+  });
+
+  it('falls back to response.md when no multi-file blocks are detected', async () => {
+    const outDir = path.join(tmpDir, 'fallback-out');
+    const written = await writeMultiFileOutputs(outDir, 'Plain markdown answer.');
+    expect(written.files).toHaveLength(1);
+    expect(written.files[0]?.path).toBe(path.join(path.resolve(outDir), 'response.md'));
+    expect(await fs.readFile(path.join(outDir, 'response.md'), 'utf-8')).toBe(
+      'Plain markdown answer.',
+    );
   });
 });

@@ -630,4 +630,57 @@ describe('PipelineOrchestrator', () => {
     expect(geminiExec).toHaveBeenCalledTimes(1);
     expect(aistudioExec).toHaveBeenCalledTimes(1);
   });
+
+  it('supports multi-file output_dir and rejects passing both output_file and output_dir', async () => {
+    const outDir = path.join(tmpDir, 'mocks-out');
+    const geminiExec = vi.fn(
+      async (opts: ProviderExecuteOptions): Promise<ProviderExecuteResult> => {
+        expect(opts.prompt).toContain('<!-- file: relative/path/to/file.ext -->');
+        return {
+          response: [
+            '<!-- file: a.html -->',
+            '```html',
+            '<div>A</div>',
+            '```',
+            '<!-- file: sub/b.css -->',
+            '```css',
+            '.a { color: red; }',
+            '```',
+          ].join('\n'),
+          url: 'https://gemini.google.com/app/multi-1',
+          healedSelectors: [],
+        };
+      },
+    );
+
+    const orchestrator = new PipelineOrchestrator({
+      homeDir: tmpDir,
+      cdpClient: createMockCdp(),
+      providers: {
+        gemini: { name: 'gemini', execute: geminiExec } as ProviderDriver,
+        aistudio: { name: 'aistudio', execute: vi.fn() } as ProviderDriver,
+      },
+    });
+
+    await expect(
+      orchestrator.delegateTask({
+        prompt: 'Bad combo',
+        output_file: path.join(tmpDir, 'one.md'),
+        output_dir: outDir,
+        provider: 'auto',
+      }),
+    ).rejects.toThrow(/not both/i);
+
+    const result = await orchestrator.delegateTask({
+      prompt: 'Generate two mock files',
+      output_dir: outDir,
+      provider: 'auto',
+    });
+
+    expect(result.response).toBeUndefined();
+    expect(result.outputDir).toBe(path.resolve(outDir));
+    expect(result.outputFiles).toHaveLength(2);
+    expect(await fs.readFile(path.join(outDir, 'a.html'), 'utf-8')).toBe('<div>A</div>');
+    expect(await fs.readFile(path.join(outDir, 'sub', 'b.css'), 'utf-8')).toBe('.a { color: red; }');
+  });
 });

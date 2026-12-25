@@ -37,10 +37,16 @@ function formatToolError(err: unknown) {
 export function createPipelineMcpServer(
   orchestrator: PipelineOrchestrator = new PipelineOrchestrator(),
 ): McpServer {
-  const server = new McpServer({
-    name: 'gemini-pipeline',
-    version: '0.1.0',
-  });
+  const server = new McpServer(
+    {
+      name: 'gemini-pipeline',
+      version: '0.1.0',
+    },
+    {
+      instructions:
+        'Use delegate_task to offload medium/heavy tasks (>3-5 KB input or >1.5 KB output) to Gemini Web or Google AI Studio via file_paths and output_file/output_dir. Keep small edits (<30 lines) local, honor /avoidgp, and always surface mcpAlerts.',
+    },
+  );
 
   // 1. delegate_task
   server.tool(
@@ -60,6 +66,13 @@ export function createPipelineMcpServer(
         .optional()
         .describe(
           'Optional local file path where the full model response will be written on disk. Only a compact summary is returned to Antigravity.',
+        ),
+      output_dir: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          'Optional local directory for multi-file generation. Instructs the model to emit <!-- file: relative/path --> fenced blocks, writes them safely under output_dir, and returns only a compact manifest.',
         ),
       profile: z
         .string()

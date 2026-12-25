@@ -15,6 +15,96 @@ export interface WrittenOutputSummary {
   summary: string;
 }
 
+export interface ParsedOutputFile {
+  relativePath: string;
+  content: string;
+}
+
+export interface WrittenMultiFileSummary {
+  resolvedDir: string;
+  files: Array<{ path: string; bytes: number; lines: number }>;
+  summary: string;
+}
+
+export const MULTI_FILE_FORMAT_INSTRUCTIONS = [
+  'Output format requirement: emit each generated file as an HTML comment marker immediately followed by a fenced code block:',
+  '<!-- file: relative/path/to/file.ext -->',
+  '```ext',
+  '...file contents...',
+  '```',
+  'Use clean relative paths only (no absolute paths or ..). Do not omit code.',
+].join('\n');
+
+export function parseMultiFileOutput(response: string): ParsedOutputFile[] {
+  const results: ParsedOutputFile[] = [];
+  // Matches either <!-- file: path --> or ### File: path followed by a backtick-fenced block
+  const pattern =
+    /(?:<!--\s*file:\s*([^\r\n>]+?)\s*-->|###\s*File:\s*`?([^\r\n`]+?)`?)\s*\r?\n(`{3,})[^\r\n]*\r?\n([\s\S]*?)\r?\n\3(?:\r?\n|$)/gi;
+
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(response)) !== null) {
+    const rawPath = (match[1] ?? match[2] ?? '').trim();
+    if (!rawPath) continue;
+    results.push({
+      relativePath: rawPath,
+      content: match[4] ?? '',
+    });
+  }
+  return results;
+}
+
+export async function writeMultiFileOutputs(
+  outputDir: string,
+  response: string,
+): Promise<WrittenMultiFileSummary> {
+  const resolvedDir = path.resolve(outputDir);
+  await fs.mkdir(resolvedDir, { recursive: true });
+
+  const parsed = parseMultiFileOutput(response);
+  if (parsed.length === 0) {
+    const fallback = await writeOutputToFile(path.join(resolvedDir, 'response.md'), response);
+    return {
+      resolvedDir,
+      files: [{ path: fallback.resolvedPath, bytes: fallback.bytes, lines: fallback.lines }],
+      summary: `No multi-file blocks detected; wrote full response (${fallback.bytes} bytes / ${fallback.lines} lines) to ${fallback.resolvedPath}.`,
+    };
+  }
+
+  const writtenFiles: Array<{ path: string; bytes: number; lines: number }> = [];
+  const dirPrefix = resolvedDir.endsWith(path.sep) ? resolvedDir : `${resolvedDir}${path.sep}`;
+
+  for (const item of parsed) {
+    if (path.isAbsolute(item.relativePath)) {
+      throw new Error(
+        `Refusing to write absolute path in multi-file output: ${item.relativePath}`,
+      );
+    }
+    const targetPath = path.resolve(resolvedDir, item.relativePath);
+    if (targetPath !== resolvedDir && !targetPath.startsWith(dirPrefix)) {
+      throw new Error(
+        `Refusing to write path outside output_dir: ${item.relativePath}`,
+      );
+    }
+
+    await fs.mkdir(path.dirname(targetPath), { recursive: true });
+    await fs.writeFile(targetPath, item.content, 'utf-8');
+    const bytes = Buffer.byteLength(item.content, 'utf-8');
+    const lines = item.content.length === 0 ? 0 : item.content.split(/\r?\n/).length;
+    writtenFiles.push({ path: targetPath, bytes, lines });
+  }
+
+  const totalBytes = writtenFiles.reduce((sum, f) => sum + f.bytes, 0);
+  const fileList = writtenFiles
+    .map((f) => `${path.relative(resolvedDir, f.path)} (${f.bytes} B, ${f.lines} lines)`)
+    .join(', ');
+
+  return {
+    resolvedDir,
+    files: writtenFiles,
+    summary: `Wrote ${writtenFiles.length} files (${totalBytes} bytes total) to ${resolvedDir}: ${fileList}`,
+  };
+}
+
 const DEFAULT_MAX_TOTAL_BYTES = 2 * 1024 * 1024; // 2 MB
 const SUMMARY_PREVIEW_CHARS = 500;
 

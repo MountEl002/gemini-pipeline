@@ -14,7 +14,7 @@ Every token you read into your own context or generate yourself consumes Antigra
 ### When to Offload via `delegate_task`
 - **Threshold (>3–5 KB input or >1.5 KB output)**: Offload medium/large tasks where cumulative multi-turn context savings exceed the MCP schema overhead (~1.3k tokens).
 - **Large codebase / document analysis**: Pass file paths directly via `file_paths` so the MCP server attaches them natively via `input[type="file"]` (bundling >10 files on Gemini Web automatically and falling back to inlining / AI Studio failover if needed) — **do NOT read those files into Antigravity's context first**.
-- **Long-form generation**: Architecture specs, test suites, documentation, migrations, boilerplate, or deep reviews — pass `output_file` so the full output is written directly to disk and only a short summary enters Antigravity's context.
+- **Long-form generation**: Architecture specs, test suites, documentation, migrations, boilerplate, or deep reviews — pass `output_file` (single file) or `output_dir` (multi-file `<!-- file: relative/path -->` extraction) so the full output is written directly to disk and only a short summary enters Antigravity's context.
 - **Deep research, brainstorming, and multi-pass reasoning**: Offload to Gemini / AI Studio and iterate in a dedicated chat thread.
 - **AI Studio Thinking Level (`thinking_level`)**: Optionally pass `"low"`, `"medium"`, or `"high"` to control AI Studio latency vs. reasoning depth (leave omitted for AI Studio's default).
 

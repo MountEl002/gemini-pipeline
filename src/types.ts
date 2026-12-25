@@ -99,6 +99,7 @@ export const DelegateTaskInputSchema = z.object({
   prompt: z.string().min(1, 'Prompt must not be empty'),
   file_paths: z.array(z.string().min(1)).optional(),
   output_file: z.string().min(1).optional(),
+  output_dir: z.string().min(1).optional(),
   profile: z.string().min(1).optional(),
   provider: ProviderPreferenceSchema.default('auto'),
   mode: GeminiModeSchema.optional(),
@@ -152,6 +153,8 @@ export interface DelegateTaskResult {
   isNewSession: boolean;
   response?: string;
   outputFile?: string;
+  outputDir?: string;
+  outputFiles?: Array<{ path: string; bytes: number; lines: number }>;
   outputSummary?: string;
   outputBytes?: number;
   outputLines?: number;

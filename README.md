@@ -137,7 +137,7 @@ gemini-pipeline doctor
 
 | Tool | Purpose |
 | --- | --- |
-| `delegate_task` | Send a prompt to Gemini Web or AI Studio. Supports `file_paths` (hybrid native upload + 10-file bundling + inline fallback), `output_file`, `profile`, `provider` (`auto` \| `gemini` \| `aistudio`), `mode` (`chat` \| `task` on Gemini Web), `thinking_level` (`low` \| `medium` \| `high` on AI Studio), `model` (e.g., `Neon`, `Helium`, `Hydrogen`, `Carbon`, `3.8 Flash`), `session_id`, `session_label`, and `timeout_ms`. Auto-opens/reuses warm tabs, prevents >30k-char truncation by auto-routing to AI Studio, and fails over across providers and profiles on quota exhaustion. |
+| `delegate_task` | Send a prompt to Gemini Web or AI Studio. Supports `file_paths` (hybrid native upload + 10-file bundling + inline fallback), `output_file` (single file), `output_dir` (multi-file extraction with path-traversal protection), `profile`, `provider` (`auto` \| `gemini` \| `aistudio`), `mode` (`chat` \| `task` on Gemini Web), `thinking_level` (`low` \| `medium` \| `high` on AI Studio), `model` (e.g., `Neon`, `Helium`, `Hydrogen`, `Carbon`, `3.8 Flash`), `session_id`, `session_label`, and `timeout_ms`. Auto-opens/reuses warm tabs, prevents >30k-char truncation by auto-routing to AI Studio, and fails over across providers and profiles on quota exhaustion. |
 | `list_sessions` | List tracked chat threads from `sessions.json` (filterable by `provider` and `include_closed`). |
 | `close_session` | Mark a session closed and optionally close its Chrome tab (`close_tab: true`). |
 | `get_status` | Return CDP connectivity, open tabs, provider quota/cooldown states, session counts, and selector metadata. |
