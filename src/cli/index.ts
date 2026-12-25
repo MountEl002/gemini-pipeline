@@ -30,6 +30,10 @@ function getBundledAvoidGpSkillPath(): string {
   return path.resolve(__dirname, '..', '..', 'skills', 'avoidgp', 'SKILL.md');
 }
 
+function getBundledConsiderGpSkillPath(): string {
+  return path.resolve(__dirname, '..', '..', 'skills', 'considergp', 'SKILL.md');
+}
+
 function getBundledRulePath(): string {
   return path.resolve(__dirname, '..', '..', 'rules', 'gemini-pipeline', 'GEMINI.md');
 }
@@ -313,6 +317,9 @@ export function createCli(): Command {
       const targetAvoidGpDir = path.join(path.dirname(opts.skillDir), 'avoidgp');
       const targetAvoidGpFile = path.join(targetAvoidGpDir, 'SKILL.md');
       const bundledAvoidGpFile = getBundledAvoidGpSkillPath();
+      const targetConsiderGpDir = path.join(path.dirname(opts.skillDir), 'considergp');
+      const targetConsiderGpFile = path.join(targetConsiderGpDir, 'SKILL.md');
+      const bundledConsiderGpFile = getBundledConsiderGpSkillPath();
       const bundledRuleFile = getBundledRulePath();
       const installRule = opts.rule !== false;
 
@@ -333,6 +340,7 @@ export function createCli(): Command {
         console.log('[dry-run] Would copy skill from:', bundledSkillFile);
         console.log('[dry-run] Would write skill to:', targetSkillFile);
         console.log('[dry-run] Would write /avoidgp skill to:', targetAvoidGpFile);
+        console.log('[dry-run] Would write /considergp skill to:', targetConsiderGpFile);
         if (installRule) {
           console.log('[dry-run] Would upsert always-on rule in:', opts.ruleFile);
         }
@@ -345,6 +353,10 @@ export function createCli(): Command {
         await fs.mkdir(targetAvoidGpDir, { recursive: true });
         const avoidGpContent = await fs.readFile(bundledAvoidGpFile, 'utf-8');
         await fs.writeFile(targetAvoidGpFile, avoidGpContent, 'utf-8');
+
+        await fs.mkdir(targetConsiderGpDir, { recursive: true });
+        const considerGpContent = await fs.readFile(bundledConsiderGpFile, 'utf-8');
+        await fs.writeFile(targetConsiderGpFile, considerGpContent, 'utf-8');
 
         if (installRule) {
           await fs.mkdir(path.dirname(opts.ruleFile), { recursive: true });
@@ -367,6 +379,7 @@ export function createCli(): Command {
         console.log(`Initialized state directory: ${paths.homeDir}`);
         console.log(`Installed Antigravity skill: ${targetSkillFile}`);
         console.log(`Installed /avoidgp skill:    ${targetAvoidGpFile}`);
+        console.log(`Installed /considergp skill: ${targetConsiderGpFile}`);
         if (installRule) {
           console.log(`Installed always-on rule:    ${opts.ruleFile}`);
         }
